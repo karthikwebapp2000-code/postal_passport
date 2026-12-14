@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tamil Nadu Philately Passport & Temple Live Map | PIN Codes, Festivals & Timings</title>
+  <meta name="description" content="Explore Tamil Nadu Postal Philately Passport locations, temple timings, festival dates, and post office PIN codes on an interactive animated live GPS map." />
+  <meta name="keywords" content="Tamil Nadu Philately Passport, India Post pictorial cancellation Tamil Nadu, Tamil Nadu temple map, Arupadai Veedu live map, POPSK Tamil Nadu" />
+  <meta name="robots" content="index, follow" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg-deep: #0b1120;
+      --bg-panel: #111827;
+      --bg-card: #1e293b;
+      --gold: #f59e0b;
+      --gold-light: #fcd34d;
+      --terracotta: #ea580c;
+      --teal: #14b8a6;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(245, 158, 11, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    /* Animated Kolam Header */
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #31102f 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .kolam-spinner {
+      width: 42px;
+      height: 42px;
+      animation: spinSlow 28s linear infinite;
+      filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.5));
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      background: linear-gradient(90deg, #fcd34d, #fb923c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #0f172a;
+      border: none;
+    }
+
+    .btn-tour.active {
+      background: linear-gradient(135deg, #14b8a6, #0284c7);
+      color: #fff;
+      border: none;
+      animation: pulseGlow 1.8s infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.5); }
+      50% { box-shadow: 0 0 0 8px rgba(20, 184, 166, 0); }
+    }
+
+    .stamp-counter {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    /* Main Split Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      height: calc(100vh - 74px);
+      min-height: 600px;
+    }
+
+    .sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .controls {
+      padding: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box:focus { border-color: var(--gold); }
+
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .pill.active {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--gold-light);
+      border-color: var(--gold);
+    }
+
+    .card-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .place-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(14px);
+      animation: cardEntrance 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+      position: relative;
+    }
+
+    @keyframes cardEntrance {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .place-card:hover, .place-card.active {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .pin-badge {
+      background: rgba(20, 184, 166, 0.18);
+      color: #5eead4;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .card-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .card-footer {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+    }
+
+    .distance-tag {
+      color: var(--gold-light);
+      font-weight: 600;
+    }
+
+    .stamp-btn {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px dashed var(--gold);
+      color: var(--gold-light);
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    .stamp-btn.stamped {
+      background: #16a34a;
+      border-style: solid;
+      border-color: #22c55e;
+      color: #fff;
+      animation: inkStamp 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes inkStamp {
+      0% { transform: scale(1.6) rotate(-12deg); opacity: 0.4; }
+      70% { transform: scale(0.92) rotate(3deg); }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* Map Container & Narrative Overlay */
+    .map-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+    }
+
+    .narrative-banner {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(130%);
+      width: min(620px, 92%);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--gold);
+      border-radius: 16px;
+      padding: 16px 20px;
+      z-index: 900;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.6);
+      backdrop-filter: blur(12px);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .narrative-banner.visible {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .narrative-art {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      background: rgba(245, 158, 11, 0.15);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+    }
+
+    .narrative-text h3 {
+      font-size: 1rem;
+      color: var(--gold-light);
+      margin-bottom: 4px;
+    }
+
+    .narrative-text p {
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+
+    /* Custom Animated Map Pins */
+    .custom-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .pin-pulse {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(245, 158, 11, 0.35);
+      animation: radarRipple 2.2s infinite ease-out;
+    }
+
+    @keyframes radarRipple {
+      0% { transform: scale(0.5); opacity: 0.9; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    .user-dot {
+      width: 18px;
+      height: 18px;
+      background: #3b82f6;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.35);
+      animation: userPulse 1.6s infinite;
+    }
+
+    @keyframes userPulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.45); }
+      50% { box-shadow: 0 0 0 14px rgba(59, 130, 246, 0.05); }
+    }
+
+    /* Leaflet Popup Styling */
+    .leaflet-popup-content-wrapper {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+      animation: popupSpring 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popupSpring {
+      from { transform: scale(0.85); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .leaflet-popup-tip { background: #0f172a; }
+    .popup-box h4 { color: var(--gold-light); font-size: 0.98rem; margin-bottom: 4px; }
+    .popup-box p { font-size: 0.8rem; color: #cbd5e1; margin: 3px 0; }
+    .popup-actions { margin-top: 10px; display: flex; gap: 8px; }
+    .nav-link {
+      flex: 1;
+      text-align: center;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #0f172a;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    /* SEO Directory Below Fold */
+    .seo-directory {
+      max-width: 1200px;
+      margin: 40px auto;
+      padding: 0 20px 60px;
+    }
+
+    .seo-directory h2 {
+      color: var(--gold-light);
+      margin-bottom: 12px;
+      font-size: 1.35rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-panel);
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+
+    th {
+      background: #1e293b;
+      color: var(--gold-light);
+    }
+
+    @media (max-width: 860px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: 52vh 48vh;
+        height: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <!-- Custom Animated Tamil Kolam Mandala SVG -->
+    <svg class="kolam-spinner" viewBox="0 0 100 100" fill="none">
+      <circle cx="50" cy="50" r="44" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4"/>
+      <polygon points="50,8 92,50 50,92 8,50" stroke="#fb923c" stroke-width="2.2" fill="rgba(245,158,11,0.08)"/>
+      <polygon points="20,20 80,20 80,80 20,80" stroke="#14b8a6" stroke-width="2" fill="none"/>
+      <circle cx="50" cy="50" r="10" fill="#f59e0b"/>
+    </svg>
+    <div>
+      <h1>Tamil Nadu Philately Passport & Temple Live Map</h1>
+      <p>Interactive GPS Guide • Postmark PIN Codes • Temple Festivals & Timings</p>
+    </div>
+  </div>
+
+  <div class="header-actions">
+    <span class="stamp-counter" id="stampCounter">0 / 29 Stamped</span>
+    <button class="btn btn-primary" onclick="locateUser()">📍 Find My Live Location</button>
+    <button class="btn btn-tour" id="tourBtn" onclick="toggleGuidedTour()">✨ Guided Narrative Tour</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside class="sidebar">
+    <div class="controls">
+      <input type="text" id="searchInput" class="search-box" placeholder="Search temple, city, festival, or PIN code..." oninput="renderList()" />
+      <div class="filter-pills">
+        <button class="pill active" data-cat="all" onclick="setFilter('all', this)">All Sites (29)</button>
+        <button class="pill" data-cat="arupadai" onclick="setFilter('arupadai', this)">Arupadai Veedu</button>
+        <button class="pill" data-cat="chola" onclick="setFilter('chola', this)">Chola & Sacred Temples</button>
+        <button class="pill" data-cat="heritage" onclick="setFilter('heritage', this)">Forts, Coast & Hills</button>
+      </div>
+    </div>
+    <div class="card-list" id="cardList"></div>
+  </aside>
+
+  <main class="map-wrap">
+    <div id="map"></div>
+
+    <!-- Narrative Story Overlay Banner -->
+    <div class="narrative-banner" id="narrativeBanner">
+      <div class="narrative-art" id="narrativeIcon"></div>
+      <div class="narrative-text">
+        <h3 id="narrativeTitle">Guided Heritage Journey</h3>
+        <p id="narrativeStory">Exploring Tamil Nadu's sacred architecture and India Post pictorial cancellations...</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<section class="seo-directory">
+  <h2>Tamil Nadu Postal Philately Passport & Temple Directory</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Location & Temple</th>
+        <th>Post Office PIN</th>
+        <th>Philately Stamp Motif</th>
+        <th>Major Festivals</th>
+        <th>Best Season & Hours</th>
+      </tr>
+    </thead>
+    <tbody id="seoTableBody"></tbody>
+  </table>
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  const PLACES = [
+    { id: 1, name: "Madurai Meenakshi Amman Temple", city: "Madurai", pin: "625001", cat: "chola", lat: 9.9195, lng: 78.1193, motif: "Meenakshi Temple Towers", festival: "Chithirai Festival (Apr/May)", time: "Oct–Mar • 6:00 AM–12:00 PM, 4:30 PM–8:30 PM", story: "At the heart of ancient Madurai, the towering gopurams of Meenakshi Amman celebrate the celestial wedding during Chithirai." },
+    { id: 2, name: "Tirupparankundram Murugan Temple", city: "Madurai", pin: "625005", cat: "arupadai", lat: 9.8789, lng: 78.0712, motif: "Foothill Temple Tower", festival: "Panguni Uthiram & Vaikasi Visakam", time: "Oct–Mar • 6:00 AM–1:00 PM, 4:00 PM–8:30 PM", story: "First of Lord Murugan's Six Abodes, carved directly into living rock where Murugan wed Devasena." },
+    { id: 3, name: "Pazhamudircholai (Alagarkoil)", city: "Madurai", pin: "625301", cat: "arupadai", lat: 10.0928, lng: 78.2134, motif: "Lord Murugan & Poet Avvaiyar", festival: "Aadi Brahmotsavam (Jul/Aug)", time: "Nov–Feb • 6:30 AM–12:30 PM, 4:00 PM–7:30 PM", story: "Nestled in the forested Alagar Hills, famous for the sacred Nupura Ganga spring and Avvaiyar's riddle." },
+    { id: 4, name: "Palani Dhandayuthapani Temple", city: "Palani", pin: "624601", cat: "arupadai", lat: 10.4391, lng: 77.5210, motif: "Sacred Kavadi", festival: "Thai Poosam (Jan/Feb)", time: "Nov–Mar • 6:00 AM–8:00 PM", story: "Perched atop Sivagiri Hill, millions of devotees carry decorated Kavadis here every Thai Poosam." },
+    { id: 5, name: "Thiruchendur Subramanya Swamy Temple", city: "Thiruchendur", pin: "628215", cat: "arupadai", lat: 8.4961, lng: 78.1285, motif: "Sea-side Temple View", festival: "Skanda Shasti (Oct/Nov)", time: "Nov–Feb • 5:00 AM–9:00 PM", story: "The only Arupadai Veedu situated right on the Bay of Bengal shoreline, celebrating Soorasamharam." },
+    { id: 6, name: "Swamimalai Swaminatha Swamy Temple", city: "Kumbakonam", pin: "612302", cat: "arupadai", lat: 10.9585, lng: 79.3255, motif: "Sacred OM & Vel", festival: "Vaikasi Visakam (May/Jun)", time: "Nov–Feb • 6:00 AM–12:30 PM, 4:00 PM–8:30 PM", story: "Where young Murugan explained the cosmic meaning of Pranava 'OM' to his father Lord Shiva." },
+    { id: 7, name: "Tiruttani Subramanya Swamy Temple", city: "Tiruttani", pin: "631209", cat: "arupadai", lat: 13.1731, lng: 79.6095, motif: "Murugan with Valli & Devasena", festival: "Aadi Krittikai (Jul/Aug)", time: "Oct–Mar • 6:00 AM–8:45 PM", story: "365 steps lead to this serene hill shrine representing every day of the Tamil calendar year." },
+    { id: 8, name: "Brihadeeswarar Big Temple", city: "Thanjavur", pin: "613001", cat: "chola", lat: 10.7828, lng: 79.1318, motif: "Chola Big Temple Vimana", festival: "Maha Shivaratri & Sadhaya Vizha", time: "Nov–Feb • 6:00 AM–12:30 PM, 4:00 PM–8:30 PM", story: "Raja Raja Chola's 11th-century granite masterpiece crowned by an 80-ton monolithic stone dome." },
+    { id: 9, name: "Airavatesvara Temple", city: "Darasuram", pin: "612702", cat: "chola", lat: 10.9484, lng: 79.3565, motif: "Optical Illusion Elephant-Bull", festival: "Maha Shivaratri", time: "Nov–Feb • 6:30 AM–12:30 PM, 4:00 PM–8:00 PM", story: "Renowned for intricate stone chariot wheels and the shared-head Elephant-Bull relief." },
+    { id: 10, name: "Gangaikondacholapuram Temple", city: "Ariyalur", pin: "612904", cat: "chola", lat: 11.2062, lng: 79.4491, motif: "Chola Nandi Statue", festival: "Annabhishekam (Oct/Nov)", time: "Nov–Feb • 6:30 AM–12:30 PM, 4:00 PM–8:00 PM", story: "Built by Rajendra Chola I to commemorate his victorious expedition to the River Ganges." },
+    { id: 11, name: "Sri Ranganathaswamy Temple", city: "Srirangam", pin: "620006", cat: "chola", lat: 10.8625, lng: 78.6897, motif: "Adisesha Sacred Serpent", festival: "Vaikunta Ekadasi (Dec/Jan)", time: "Dec–Feb • 6:00 AM–9:00 PM", story: "The world's largest functioning Hindu temple complex, encircled by seven concentric prakaram walls." },
+    { id: 12, name: "Trichy Rock Fort Ucchi Pillayar", city: "Tiruchirappalli", pin: "620001", cat: "chola", lat: 10.8286, lng: 78.6970, motif: "Rock Fort Hill Temple", festival: "Vinayagar Chaturthi", time: "Nov–Feb • 6:00 AM–8:00 PM", story: "437 rock-cut steps climb a 3.8-billion-year-old monolith overlooking the Kaveri River." },
+    { id: 13, name: "Thillai Nataraja Temple", city: "Chidambaram", pin: "608001", cat: "chola", lat: 11.3992, lng: 79.6935, motif: "Cosmic Dancer Natarajar", festival: "Arudra Darshan (Dec/Jan)", time: "Nov–Feb • 6:00 AM–12:00 PM, 5:00 PM–9:30 PM", story: "Celebrates Lord Shiva's Ananda Tandava (Cosmic Dance of Bliss) in the sacred Golden Hall." },
+    { id: 14, name: "Arunachaleswarar Temple", city: "Tiruvannamalai", pin: "606601", cat: "chola", lat: 12.2319, lng: 79.0677, motif: "Karthigai Maha Deepam", festival: "Karthigai Deepam (Nov/Dec)", time: "Nov–Feb • 5:30 AM–12:30 PM, 3:30 PM–9:00 PM", story: "Representing the element of Fire, where a giant beacon blazes atop Arunachala Hill during Karthigai." },
+    { id: 15, name: "Ramanathaswamy Temple", city: "Rameswaram", pin: "623526", cat: "chola", lat: 9.2881, lng: 79.3174, motif: "1,000-Pillar Corridor", festival: "Maha Shivaratri & Aadi Amavasai", time: "Oct–Mar • 5:00 AM–1:00 PM, 3:00 PM–9:00 PM", story: "Famous for the longest pillared temple corridor in India and 22 sacred freshwater theerthams." },
+    { id: 16, name: "Kapaleeshwarar Temple", city: "Mylapore, Chennai", pin: "600004", cat: "chola", lat: 13.0339, lng: 80.2699, motif: "Mylapore Gopuram & Tank", festival: "Panguni Peruvizha (Mar/Apr)", time: "Nov–Feb • 6:00 AM–12:00 PM, 4:00 PM–9:00 PM", story: "A vibrant Pallava-Dravidian landmark surrounded by traditional Mylapore agraharam streets." },
+    { id: 17, name: "Kanchipuram Temple City", city: "Kanchipuram", pin: "631501", cat: "chola", lat: 12.8342, lng: 79.7036, motif: "Pallava Temple Architecture", festival: "Brahmotsavam (Apr/May)", time: "Nov–Feb • 6:00 AM–12:30 PM, 4:00 PM–8:30 PM", story: "The City of a Thousand Temples and handwoven mulberry silk sarees." },
+    { id: 18, name: "Ardhanareeswarar Hill Temple", city: "Tiruchengode", pin: "637211", cat: "chola", lat: 11.3775, lng: 77.8967, motif: "Sacred Hill Shrine", festival: "Vaikasi Visakam (May/Jun)", time: "Nov–Feb • 6:00 AM–8:00 PM", story: "Dedicated to Shiva and Parvati united in one half-male, half-female form atop Nagagiri Hill." },
+    { id: 19, name: "Thyagaraja Temple", city: "Tiruvarur", pin: "610001", cat: "chola", lat: 10.7764, lng: 79.6331, motif: "Aazhi Ther Temple Chariot", festival: "Aazhi Ther Festival (Mar/Apr)", time: "Nov–Feb • 6:00 AM–12:00 PM, 4:30 PM–8:30 PM", story: "Home to Asia's largest temple chariot (Aazhi Ther) and the birthplace of Carnatic music's Trinity." },
+    { id: 20, name: "Vailankanni Basilica", city: "Vailankanni", pin: "611111", cat: "heritage", lat: 10.6819, lng: 79.8437, motif: "Basilica of Our Lady of Good Health", festival: "Annual Feast (Aug 29–Sep 8)", time: "Nov–Feb • 5:30 AM–9:00 PM", story: "Gothic-style coastal basilica drawing pilgrims of all faiths along the Coromandel shore." },
+    { id: 21, name: "Nagore Dargah", city: "Nagore", pin: "611002", cat: "heritage", lat: 10.8147, lng: 79.8442, motif: "Five Minarets of Nagore", festival: "Kanduri Festival", time: "Nov–Feb • 6:00 AM–10:00 PM", story: "16th-century Sufi shrine famed for its five towering white minarets and communal harmony." },
+    { id: 22, name: "Adiyogi Isha Yoga Center", city: "Coimbatore", pin: "641114", cat: "heritage", lat: 10.9724, lng: 76.7405, motif: "112-ft Adiyogi Bust", festival: "Maha Shivaratri (Feb/Mar)", time: "Oct–Mar • 6:00 AM–8:00 PM", story: "Set against the Velliangiri foothills, featuring the 112-foot steel bust of the first yogi." },
+    { id: 23, name: "Vellore Fort & Jalakandeswarar", city: "Vellore", pin: "632001", cat: "heritage", lat: 12.9213, lng: 79.1292, motif: "Granite Fort & Moat", festival: "Brahmotsavam", time: "Nov–Feb • 8:00 AM–6:00 PM", story: "16th-century Vijayanagara granite fortress encircled by a wide stone moat." },
+    { id: 24, name: "Gingee Fort", city: "Gingee", pin: "604202", cat: "heritage", lat: 12.2536, lng: 79.4017, motif: "Three Hilltop Citadels", festival: "Heritage Season", time: "Nov–Feb • 8:00 AM–5:00 PM", story: "Called the 'Troy of the East' by the British, spanning Rajagiri, Krishnagiri, and Chakkilidrug hills." },
+    { id: 25, name: "Mamallapuram Shore Temple", city: "Mahabalipuram", pin: "603104", cat: "heritage", lat: 12.6165, lng: 80.1993, motif: "Pallava Shore Temple", festival: "Indian Dance Festival (Dec/Jan)", time: "Nov–Feb • 6:00 AM–6:00 PM", story: "7th-century UNESCO Pallava granite shrines overlooking the crashing surf of the Bay of Bengal." },
+    { id: 26, name: "Kanyakumari Vivekananda Rock", city: "Kanyakumari", pin: "629702", cat: "heritage", lat: 8.0781, lng: 77.5554, motif: "Southern Tip & Memorial", festival: "Chaitra Purnima (Apr/May)", time: "Oct–Mar • 8:00 AM–4:00 PM", story: "India's southernmost tip where the Arabian Sea, Bay of Bengal, and Indian Ocean meet." },
+    { id: 27, name: "Udagamandalam (Ooty)", city: "The Nilgiris", pin: "643001", cat: "heritage", lat: 11.4102, lng: 76.6950, motif: "Nilgiri Mountain Railway", festival: "Ooty Flower Show (May)", time: "Mar–Jun, Oct–Feb • 9:00 AM–6:00 PM", story: "Queen of Hill Stations connected by the UNESCO-listed Nilgiri Mountain Steam Railway." },
+    { id: 28, name: "Kodaikanal Hill Station", city: "Dindigul", pin: "624103", cat: "heritage", lat: 10.2381, lng: 77.4892, motif: "Kodai Lake & Kurinji", festival: "Summer Festival (May)", time: "Mar–Jun, Oct–Feb • 8:00 AM–6:00 PM", story: "Misty Palani Hills retreat famous for star-shaped Kodai Lake and the 12-year Kurinji bloom." },
+    { id: 29, name: "Pichavaram Mangrove Forest", city: "Killai / Chidambaram", pin: "608102", cat: "heritage", lat: 11.4226, lng: 79.7748, motif: "Mangrove Canals", festival: "Winter Bird Season", time: "Nov–Feb • 8:00 AM–5:00 PM", story: "One of the world's largest mangrove forests with 4,000+ winding backwater boat canals." }
+  ];
+
+  // Artwork SVGs per category
+  const ICONS_SVG = {
+    arupadai: `<svg width="28" height="28" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#ea580c" stroke="#fcd34d" stroke-width="2"/><path d="M16 5 L21 14 L17.5 14 L17.5 27 L14.5 27 L14.5 14 L11 14 Z" fill="#fff"/></svg>`,
+    chola: `<svg width="28" height="28" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#d97706" stroke="#fef08a" stroke-width="2"/><path d="M10 25 H22 L20 18 H12 Z M12 17 H20 L18.5 12 H13.5 Z M14 11 H18 L16 6 Z" fill="#fff"/></svg>`,
+    heritage: `<svg width="28" height="28" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#0d9488" stroke="#99f6e4" stroke-width="2"/><path d="M8 24 V13 H11 V16 H14 V13 H18 V16 H21 V13 H24 V24 Z" fill="#fff"/></svg>`
+  };
+
+  let currentFilter = 'all';
+  let userPos = null;
+  let userMarker = null;
+  let stampedIds = JSON.parse(localStorage.getItem('tn_stamped_ids') || '[]');
+  let tourInterval = null;
+  let tourIndex = 0;
+
+  // Initialize Map
+  const map = L.map('map', { zoomControl: true }).setView([10.85, 78.65], 7);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    maxZoom: 18
+  }).addTo(map);
+
+  const markers = {};
+
+  function createCustomIcon(cat, active = false) {
+    return L.divIcon({
+      className: 'custom-pin',
+      html: `${active ? '<div class="pin-pulse"></div>' : ''}${ICONS_SVG[cat]}`,
+      iconSize: [32, 32],
+      iconAnchor: [16, 16],
+      popupAnchor: [0, -16]
+    });
+  }
+
+  // Populate Markers & SEO Table
+  const seoBody = document.getElementById('seoTableBody');
+  PLACES.forEach(p => {
+    const marker = L.marker([p.lat, p.lng], { icon: createCustomIcon(p.cat) }).addTo(map);
+    marker.bindPopup(() => buildPopupHTML(p));
+    marker.on('click', () => highlightPlace(p, false));
+    markers[p.id] = marker;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><strong>${p.name}</strong> (${p.city})</td><td>${p.pin}</td><td>${p.motif}</td><td>${p.festival}</td><td>${p.time}</td>`;
+    seoBody.appendChild(tr);
+  });
+
+  function buildPopupHTML(p) {
+    const isStamped = stampedIds.includes(p.id);
+    const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+    return `
+      <div class="popup-box">
+        <h4>${p.name}</h4>
+        <p><strong>Post Office PIN:</strong> ${p.pin} (${p.city})</p>
+        <p><strong>Stamp Motif:</strong> ${p.motif}</p>
+        <p><strong>Festival:</strong> ${p.festival}</p>
+        <p><strong>Best Time:</strong> ${p.time}</p>
+        <div class="popup-actions">
+          <a class="nav-link" href="${gmapsUrl}" target="_blank" rel="noopener">🧭 Navigate</a>
+          <button class="stamp-btn ${isStamped ? 'stamped' : ''}" onclick="toggleStamp(${p.id}, event)">
+            ${isStamped ? '✓ Stamped' : '+ Stamp'}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function renderList() {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    let list = PLACES.filter(p => {
+      const matchCat = currentFilter === 'all' || p.cat === currentFilter;
+      const matchQuery = !q || p.name.toLowerCase().includes(q) || p.city.toLowerCase().includes(q) || p.pin.includes(q) || p.festival.toLowerCase().includes(q);
+      return matchCat && matchQuery;
+    });
+
+    if (userPos) {
+      list = list.map(p => ({ ...p, dist: haversineKm(userPos.lat, userPos.lng, p.lat, p.lng) }))
+                 .sort((a, b) => a.dist - b.dist);
+    }
+
+    const container = document.getElementById('cardList');
+    container.innerHTML = '';
+    list.forEach((p, idx) => {
+      const isStamped = stampedIds.includes(p.id);
+      const card = document.createElement('div');
+      card.className = 'place-card';
+      card.id = `card-${p.id}`;
+      card.style.animationDelay = `${Math.min(idx * 0.04, 0.4)}s`;
+      card.onclick = () => highlightPlace(p, true);
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="card-title">${p.name}</div>
+          <span class="pin-badge">PIN ${p.pin}</span>
+        </div>
+        <div class="card-meta">
+          <div>🎨 <strong>Stamp:</strong> ${p.motif}</div>
+          <div>🎉 <strong>Festival:</strong> ${p.festival}</div>
+          <div>⏰ ${p.time}</div>
+        </div>
+        <div class="card-footer">
+          <span class="distance-tag">${p.dist !== undefined ? `📍 ${p.dist.toFixed(1)} km away` : `📍 ${p.city}`}</span>
+          <button class="stamp-btn ${isStamped ? 'stamped' : ''}" onclick="toggleStamp(${p.id}, event)">
+            ${isStamped ? '✓ Stamped' : '+ Collect Stamp'}
+          </button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    // Show/hide map markers
+    PLACES.forEach(p => {
+      const visible = list.some(item => item.id === p.id);
+      if (visible && !map.hasLayer(markers[p.id])) markers[p.id].addTo(map);
+      if (!visible && map.hasLayer(markers[p.id])) map.removeLayer(markers[p.id]);
+    });
+  }
+
+  function highlightPlace(p, fly) {
+    Object.values(markers).forEach((m, i) => m.setIcon(createCustomIcon(PLACES[i].cat, false)));
+    markers[p.id].setIcon(createCustomIcon(p.cat, true));
+    if (fly) map.flyTo([p.lat, p.lng], 12, { duration: 1.4 });
+    markers[p.id].openPopup();
+
+    document.querySelectorAll('.place-card').forEach(c => c.classList.remove('active'));
+    const activeCard = document.getElementById(`card-${p.id}`);
+    if (activeCard) {
+      activeCard.classList.add('active');
+      activeCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Update Narrative Story Banner
+    const banner = document.getElementById('narrativeBanner');
+    document.getElementById('narrativeIcon').innerHTML = ICONS_SVG[p.cat];
+    document.getElementById('narrativeTitle').textContent = `${p.name} • PIN ${p.pin}`;
+    document.getElementById('narrativeStory').textContent = p.story;
+    banner.classList.add('visible');
+  }
+
+  function setFilter(cat, btn) {
+    currentFilter = cat;
+    document.querySelectorAll('.pill').forEach(el => el.classList.remove('active'));
+    btn.classList.add('active');
+    renderList();
+  }
+
+  function toggleStamp(id, e) {
+    if (e) e.stopPropagation();
+    if (stampedIds.includes(id)) {
+      stampedIds = stampedIds.filter(x => x !== id);
+    } else {
+      stampedIds.push(id);
+    }
+    localStorage.setItem('tn_stamped_ids', JSON.stringify(stampedIds));
+    updateStampCounter();
+    renderList();
+    const p = PLACES.find(x => x.id === id);
+    if (markers[id].isPopupOpen()) markers[id].setPopupContent(buildPopupHTML(p));
+  }
+
+  function updateStampCounter() {
+    document.getElementById('stampCounter').textContent = `${stampedIds.length} / ${PLACES.length} Stamped`;
+  }
+
+  function locateUser() {
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by your browser.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(pos => {
+      userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      if (userMarker) map.removeLayer(userMarker);
+      userMarker = L.marker([userPos.lat, userPos.lng], {
+        icon: L.divIcon({ className: '', html: '<div class="user-dot"></div>', iconSize: [18, 18], iconAnchor: [9, 9] })
+      }).addTo(map).bindPopup("<strong>You are here</strong><br>Distances updated from nearest to farthest.").openPopup();
+      map.flyTo([userPos.lat, userPos.lng], 9, { duration: 1.4 });
+      renderList();
+    }, () => {
+      alert("Please allow GPS location access in your browser to sort temples by live distance.");
+    });
+  }
+
+  function toggleGuidedTour() {
+    const btn = document.getElementById('tourBtn');
+    if (tourInterval) {
+      clearInterval(tourInterval);
+      tourInterval = null;
+      btn.classList.remove('active');
+      btn.textContent = '✨ Guided Narrative Tour';
+      document.getElementById('narrativeBanner').classList.remove('visible');
+      return;
+    }
+    btn.classList.add('active');
+    btn.textContent = '⏹ Stop Narrative Tour';
+    tourIndex = 0;
+    highlightPlace(PLACES[tourIndex], true);
+    tourInterval = setInterval(() => {
+      tourIndex = (tourIndex + 1) % PLACES.length;
+      highlightPlace(PLACES[tourIndex], true);
+    }, 5500);
+  }
+
+  updateStampCounter();
+  renderList();
+</script>
+</body>
+</html>

@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tamil Nadu Temples, Festivals & Philately Passport Live Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <style>
+    :root {
+      --primary: #8b1e24;
+      --primary-dark: #631318;
+      --accent: #d97706;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      z-index: 1000;
+    }
+    header h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    header p {
+      font-size: 0.78rem;
+      opacity: 0.9;
+    }
+    .gps-btn {
+      background: #f59e0b;
+      color: #1e293b;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      transition: background 0.2s, transform 0.1s;
+    }
+    .gps-btn:hover { background: #fbbf24; }
+    .gps-btn:active { transform: scale(0.98); }
+    .gps-btn.active { background: #10b981; color: #fff; }
+
+    .main-container {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 58px);
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 370px;
+      max-width: 100%;
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 500;
+    }
+    .controls {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: var(--text);
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .status-bar {
+      font-size: 0.76rem;
+      color: var(--muted);
+      padding: 6px 12px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+    }
+    .place-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .place-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fff;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .place-card:hover {
+      border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(139,30,36,0.08);
+    }
+    .place-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .place-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--primary-dark);
+    }
+    .pin-badge {
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .dist-badge {
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 4px;
+    }
+    .place-meta {
+      font-size: 0.79rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .place-meta strong { color: var(--text); }
+
+    #map {
+      flex: 1;
+      height: 100%;
+      width: 100%;
+    }
+
+    /* Popup styling */
+    .leaflet-popup-content { margin: 12px 14px; line-height: 1.45; }
+    .popup-box h3 { color: var(--primary); font-size: 1rem; margin-bottom: 4px; }
+    .popup-tag {
+      display: inline-block;
+      background: #fee2e2;
+      color: #991b1b;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+    .popup-row { font-size: 0.82rem; margin-bottom: 4px; color: #334155; }
+    .popup-dir-btn {
+      display: inline-block;
+      margin-top: 8px;
+      background: #2563eb;
+      color: #fff !important;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 5px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .popup-dir-btn:hover { background: #1d4ed8; }
+
+    /* Pulsing User GPS Dot */
+    .user-gps-marker {
+      width: 18px;
+      height: 18px;
+      background: #2563eb;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 rgba(37, 99, 235, 0.5);
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.6); }
+      70% { box-shadow: 0 0 0 16px rgba(37, 99, 235, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+
+    @media (max-width: 768px) {
+      .main-container { flex-direction: column-reverse; }
+      .sidebar { width: 100%; height: 48%; border-right: none; border-top: 1px solid var(--border); }
+      #map { height: 52%; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Tamil Nadu Temples, Festivals & Philately Passport Map</h1>
+    <p>India Post Permanent Pictorial Cancellations (10:00 AM–4:00 PM Mon–Sat) & Darshan Guide</p>
+  </div>
+  <button id="gpsBtn" class="gps-btn" onclick="locateUser()">📍 Find My Live Location</button>
+</header>
+
+<div class="main-container">
+  <aside class="sidebar">
+    <div class="controls">
+      <input type="text" id="searchInput" class="search-input" placeholder="Search city, temple, festival, or PIN code..." oninput="renderList()" />
+      <div class="filter-row">
+        <button class="filter-btn active" data-cat="ALL" onclick="setCategory('ALL', this)">All (32)</button>
+        <button class="filter-btn" data-cat="Murugan" onclick="setCategory('Murugan', this)">Arupadai Veedu</button>
+        <button class="filter-btn" data-cat="Temple" onclick="setCategory('Temple', this)">Chola & Heritage Temples</button>
+        <button class="filter-btn" data-cat="Nature" onclick="setCategory('Nature', this)">Forts, Coast & Hills</button>
+      </div>
+    </div>
+    <div class="status-bar">
+      <span id="countLabel">Showing 32 locations</span>
+      <span id="gpsStatus">GPS: Off</span>
+    </div>
+    <div id="placeList" class="place-list"></div>
+  </aside>
+
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+  const locations = [
+    {
+      name: "Madurai Meenakshi Amman Temple",
+      city: "Madurai",
+      pin: "625001 (Madurai Bazar)",
+      category: "Temple",
+      lat: 9.9195,
+      lng: 78.1193,
+      stamp: "Meenakshi Temple Towers",
+      festivals: "Chithirai Festival (Apr/May), Navaratri",
+      bestTime: "Oct–Mar | 6:00 AM–11:30 AM, 4:30 PM–8:30 PM"
+    },
+    {
+      name: "Tirupparankundram Murugan Temple",
+      city: "Madurai",
+      pin: "625005",
+      category: "Murugan",
+      lat: 9.8788,
+      lng: 78.0713,
+      stamp: "Foothill Temple Tower (1st Abode)",
+      festivals: "Panguni Uthiram (Mar/Apr), Skanda Shasti",
+      bestTime: "Oct–Mar | Morning before 11:30 AM"
+    },
+    {
+      name: "Alagarkoil & Pazhamudircholai",
+      city: "Madurai",
+      pin: "625301",
+      category: "Murugan",
+      lat: 10.0747,
+      lng: 78.2133,
+      stamp: "Lord Murugan & Poet-Saint Avvaiyar (6th Abode)",
+      festivals: "Aadi Brahmotsavam (Jul/Aug), Chithirai Entry",
+      bestTime: "Nov–Feb | Mornings before 11:00 AM"
+    },
+    {
+      name: "Palani Dhandayuthapani Temple",
+      city: "Palani",
+      pin: "624601",
+      category: "Murugan",
+      lat: 10.4392,
+      lng: 77.5204,
+      stamp: "Sacred Kavadi (3rd Abode)",
+      festivals: "Thai Poosam (Jan/Feb), Panguni Uthiram",
+      bestTime: "Nov–Mar | Early morning darshan"
+    },
+    {
+      name: "Thiruchendur Subramanya Swamy Temple",
+      city: "Thiruchendur",
+      pin: "628215",
+      category: "Murugan",
+      lat: 8.4961,
+      lng: 78.1293,
+      stamp: "Sea-side Temple View (2nd Abode)",
+      festivals: "Skanda Shasti (Oct/Nov), Masi Thiruvizha",
+      bestTime: "Nov–Feb | Pleasant coastal breeze"
+    },
+    {
+      name: "Swamimalai Swaminatha Swamy Temple",
+      city: "Kumbakonam",
+      pin: "612302",
+      category: "Murugan",
+      lat: 10.9585,
+      lng: 79.3257,
+      stamp: "Sacred 'OM' & Vel Spear (4th Abode)",
+      festivals: "Vaikasi Visakam (May/Jun), Skanda Shasti",
+      bestTime: "Nov–Feb | 6:30 AM–11:00 AM"
+    },
+    {
+      name: "Tiruttani Subramanya Swamy Temple",
+      city: "Tiruttani",
+      pin: "631209",
+      category: "Murugan",
+      lat: 13.1753,
+      lng: 79.6105,
+      stamp: "Murugan with Valli & Devasena (5th Abode)",
+      festivals: "Aadi Krittikai (Jul/Aug), Dec 31 Step Festival",
+      bestTime: "Oct–Mar | Morning hours"
+    },
+    {
+      name: "Thanjavur Brihadeeswarar Big Temple",
+      city: "Thanjavur",
+      pin: "613001",
+      category: "Temple",
+      lat: 10.7828,
+      lng: 79.1318,
+      stamp: "UNESCO Great Living Chola Big Temple",
+      festivals: "Pongal (Jan), Maha Shivaratri, Sadhaya Vizha",
+      bestTime: "Nov–Feb | Enter at 6:30 AM or 4:30 PM"
+    },
+    {
+      name: "Darasuram Airavatesvara Temple",
+      city: "Kumbakonam",
+      pin: "612702",
+      category: "Temple",
+      lat: 10.9483,
+      lng: 79.3565,
+      stamp: "Optical Illusion Elephant-Nandi Sculpture",
+      festivals: "Maha Shivaratri (Feb/Mar)",
+      bestTime: "Nov–Feb | 8:00 AM–10:30 AM"
+    },
+    {
+      name: "Gangaikondacholapuram Temple",
+      city: "Ariyalur",
+      pin: "612904",
+      category: "Temple",
+      lat: 11.2063,
+      lng: 79.4488,
+      stamp: "Monolithic Nandi Statue",
+      festivals: "Aippasi Annabhishekam (Oct/Nov)",
+      bestTime: "Nov–Feb | 8:00 AM–11:00 AM"
+    },
+    {
+      name: "Srirangam Ranganathaswamy Temple",
+      city: "Tiruchirappalli",
+      pin: "620006",
+      category: "Temple",
+      lat: 10.8625,
+      lng: 78.6897,
+      stamp: "Adisesha Serpent Canopy",
+      festivals: "Vaikunta Ekadasi (Dec/Jan — Margazhi)",
+      bestTime: "Dec–Feb | Morning darshan"
+    },
+    {
+      name: "Trichy Rock Fort Ucchi Pillayar Temple",
+      city: "Tiruchirappalli",
+      pin: "620001",
+      category: "Temple",
+      lat: 10.8279,
+      lng: 78.6970,
+      stamp: "Rock Fort Hill Temple",
+      festivals: "Vinayagar Chaturthi (Aug/Sep)",
+      bestTime: "Nov–Feb | Climb 437 steps at 6:30 AM"
+    },
+    {
+      name: "Chidambaram Thillai Nataraja Temple",
+      city: "Chidambaram",
+      pin: "608001",
+      category: "Temple",
+      lat: 11.3993,
+      lng: 79.6935,
+      stamp: "Cosmic Dancer Lord Natarajar",
+      festivals: "Arudra Darshan (Dec/Jan), Aani Thirumanjanam",
+      bestTime: "Nov–Feb | Morning or evening rituals"
+    },
+    {
+      name: "Tiruvannamalai Arunachaleswarar Temple",
+      city: "Tiruvannamalai",
+      pin: "606601 / 606603",
+      category: "Temple",
+      lat: 12.2319,
+      lng: 79.0677,
+      stamp: "Karthigai Deepam & Sri Ramanasramam",
+      festivals: "Karthigai Deepam (Nov/Dec), Full Moon Girivalam",
+      bestTime: "Nov–Feb | Visit before noon"
+    },
+    {
+      name: "Rameswaram Ramanathaswamy Temple",
+      city: "Rameswaram",
+      pin: "623526",
+      category: "Temple",
+      lat: 9.2881,
+      lng: 79.3174,
+      stamp: "World's Longest 1,000-Pillar Corridor",
+      festivals: "Maha Shivaratri (Feb/Mar), Aadi Amavasai",
+      bestTime: "Oct–Mar | Early morning holy bath"
+    },
+    {
+      name: "Mylapore Kapaleeshwarar Temple",
+      city: "Chennai",
+      pin: "600004",
+      category: "Temple",
+      lat: 13.0339,
+      lng: 80.2699,
+      stamp: "Dravidian Gopuram & Tank",
+      festivals: "Panguni Peruvizha (Mar/Apr), Margazhi Music",
+      bestTime: "Nov–Feb | Evening tank stroll"
+    },
+    {
+      name: "Kanchipuram Temple City",
+      city: "Kanchipuram",
+      pin: "631501",
+      category: "Temple",
+      lat: 12.8473,
+      lng: 79.6997,
+      stamp: "Kailasanathar & Ekambareswarar Heritage",
+      festivals: "Brahmotsavam (Apr/May)",
+      bestTime: "Nov–Feb | Morning temple circuit"
+    },
+    {
+      name: "Tiruchengode Ardhanareeswarar Temple",
+      city: "Namakkal",
+      pin: "637211",
+      category: "Temple",
+      lat: 11.3752,
+      lng: 77.8965,
+      stamp: "Half-Shiva Half-Parvati Hill Shrine",
+      festivals: "Vaikasi Visakam (May/Jun)",
+      bestTime: "Oct–Mar | Morning hill climb"
+    },
+    {
+      name: "Tiruvarur Thyagaraja Temple",
+      city: "Tiruvarur",
+      pin: "610001",
+      category: "Temple",
+      lat: 10.7764,
+      lng: 79.6339,
+      stamp: "Kamalalayam Tank & Temple",
+      festivals: "Aazhi Ther Giant Chariot Festival (Mar/Apr)",
+      bestTime: "Nov–Feb | Morning visit"
+    },
+    {
+      name: "Vailankanni St. Mary's Basilica",
+      city: "Nagapattinam",
+      pin: "611111",
+      category: "Temple",
+      lat: 10.6819,
+      lng: 79.8437,
+      stamp: "Gothic Coastal Basilica",
+      festivals: "Annual Feast (Aug 29–Sep 8)",
+      bestTime: "Nov–Feb | Coastal morning walk"
+    },
+    {
+      name: "Nagore Dargah",
+      city: "Nagapattinam",
+      pin: "611002",
+      category: "Temple",
+      lat: 10.8162,
+      lng: 79.8427,
+      stamp: "Historic Five Minarets",
+      festivals: "Annual Kanduri Festival",
+      bestTime: "Nov–Feb | Morning or sunset"
+    },
+    {
+      name: "Adiyogi Isha Yoga Center",
+      city: "Coimbatore",
+      pin: "641114 (Ishana Vihar)",
+      category: "Temple",
+      lat: 10.9724,
+      lng: 76.7405,
+      stamp: "112-ft Adiyogi Bust",
+      festivals: "Maha Shivaratri Night Festival (Feb/Mar)",
+      bestTime: "Oct–Mar | Evening Divya Darshan light show"
+    },
+    {
+      name: "Chennai GPO & Anna Road Philatelic Bureau",
+      city: "Chennai",
+      pin: "600001 / 600002",
+      category: "Nature",
+      lat: 13.0933,
+      lng: 80.2895,
+      stamp: "Indo-Saracenic GPO Heritage Building",
+      festivals: "Philately Passport Launch Hub & Exhibitions",
+      bestTime: "Year-round | 10:00 AM–4:00 PM Mon–Sat"
+    },
+    {
+      name: "Mamallapuram Shore Temple",
+      city: "Mahabalipuram",
+      pin: "603104",
+      category: "Nature",
+      lat: 12.6165,
+      lng: 80.1993,
+      stamp: "UNESCO Pallava Shore Temple",
+      festivals: "Mamallapuram Indian Dance Festival (Dec/Jan)",
+      bestTime: "Nov–Feb | Sunrise at Shore Temple"
+    },
+    {
+      name: "Vellore Fort & Jalakandeswarar Temple",
+      city: "Vellore",
+      pin: "632001",
+      category: "Nature",
+      lat: 12.9213,
+      lng: 79.1292,
+      stamp: "16th-Century Granite Moat Fort",
+      festivals: "Brahmotsavam",
+      bestTime: "Nov–Feb | Morning fort walk"
+    },
+    {
+      name: "Gingee Fort (Troy of the East)",
+      city: "Villupuram",
+      pin: "604202",
+      category: "Nature",
+      lat: 12.2505,
+      lng: 79.4011,
+      stamp: "Three-Hill Citadel",
+      festivals: "Heritage Trek Season",
+      bestTime: "Nov–Feb | Start climb at 8:00 AM"
+    },
+    {
+      name: "Kanyakumari Vivekananda Rock & Thiruvalluvar",
+      city: "Kanyakumari",
+      pin: "629702",
+      category: "Nature",
+      lat: 8.0781,
+      lng: 77.5553,
+      stamp: "Southernmost Tip & 133-ft Statue",
+      festivals: "Chaitra Purnima (Apr/May — Sun & Moon simultaneous)",
+      bestTime: "Oct–Mar | Sunrise ferry at 8:00 AM"
+    },
+    {
+      name: "Pichavaram Mangrove Forest",
+      city: "Chidambaram",
+      pin: "608102 (Killai)",
+      category: "Nature",
+      lat: 11.4226,
+      lng: 79.7748,
+      stamp: "World's 2nd Largest Mangrove Canals",
+      festivals: "Winter Birding Season",
+      bestTime: "Nov–Feb | Morning rowboat ride"
+    },
+    {
+      name: "Ooty (Udagamandalam) Nilgiri Hills",
+      city: "Ooty",
+      pin: "643001",
+      category: "Nature",
+      lat: 11.4102,
+      lng: 76.6950,
+      stamp: "Nilgiri Mountain Railway & Botanical Garden",
+      festivals: "Ooty Summer Flower Show (May)",
+      bestTime: "Mar–Jun & Oct–Feb"
+    },
+    {
+      name: "Kodaikanal Princess of Hill Stations",
+      city: "Kodaikanal",
+      pin: "624103",
+      category: "Nature",
+      lat: 10.2381,
+      lng: 77.4892,
+      stamp: "Star-Shaped Kodai Lake & Kurinji",
+      festivals: "Summer Festival (May)",
+      bestTime: "Mar–Jun & Oct–Feb"
+    },
+    {
+      name: "Vedanthangal Bird Sanctuary",
+      city: "Chengalpattu",
+      pin: "603314",
+      category: "Nature",
+      lat: 12.5453,
+      lng: 79.8558,
+      stamp: "Migratory Pelicans & Herons",
+      festivals: "Peak Nesting Season (Dec–Jan)",
+      bestTime: "Nov–Feb | 6:30 AM–9:30 AM"
+    },
+    {
+      name: "Pondicherry White Town & Aurobindo Ashram",
+      city: "Puducherry",
+      pin: "605001 / 605002",
+      category: "Nature",
+      lat: 11.9341,
+      lng: 79.8358,
+      stamp: "French Quarter Promenade & Ashram",
+      festivals: "Bastille Day (Jul 14), Masi Magam",
+      bestTime: "Oct–Mar | Morning Promenade walk"
+    }
+  ];
+
+  // Initialize Map centered on Tamil Nadu
+  const map = L.map('map').setView([10.85, 78.65], 7);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  let activeCategory = 'ALL';
+  let userLat = null;
+  let userLng = null;
+  let userMarker = null;
+  let markers = [];
+
+  // Custom colored marker icons
+  function createPinIcon(cat) {
+    const color = cat === 'Murugan' ? '#d97706' : (cat === 'Temple' ? '#991b1b' : '#0f766e');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="38" viewBox="0 0 28 38">
+      <path d="M14 0C6.3 0 0 6.3 0 14c0 10.5 14 24 14 24s14-13.5 14-24C28 6.3 21.7 0 14 0z" fill="${color}" stroke="#ffffff" stroke-width="2"/>
+      <circle cx="14" cy="14" r="5" fill="#ffffff"/>
+    </svg>`;
+    return L.divIcon({
+      html: svg,
+      className: '',
+      iconSize: [28, 38],
+      iconAnchor: [14, 38],
+      popupAnchor: [0, -34]
+    });
+  }
+
+  // Haversine formula for distance in km
+  function getDistanceKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon/2) * Math.sin(dLon/2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  }
+
+  function setCategory(cat, btn) {
+    activeCategory = cat;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderList();
+  }
+
+  function locateUser() {
+    const btn = document.getElementById('gpsBtn');
+    const status = document.getElementById('gpsStatus');
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by your browser.");
+      return;
+    }
+    btn.textContent = "⏳ Locating...";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        userLat = pos.coords.latitude;
+        userLng = pos.coords.longitude;
+        btn.textContent = "✅ Live GPS Active";
+        btn.classList.add('active');
+        status.textContent = `GPS: ${userLat.toFixed(3)}, ${userLng.toFixed(3)}`;
+
+        if (userMarker) map.removeLayer(userMarker);
+        const userIcon = L.divIcon({
+          className: '',
+          html: '<div class="user-gps-marker"></div>',
+          iconSize: [18, 18],
+          iconAnchor: [9, 9]
+        });
+        userMarker = L.marker([userLat, userLng], { icon: userIcon })
+          .addTo(map)
+          .bindPopup("<strong>📍 You Are Here</strong><br>List sorted from nearest to farthest!")
+          .openPopup();
+
+        map.setView([userLat, userLng], 9);
+        renderList();
+      },
+      (err) => {
+        btn.textContent = "📍 Find My Live Location";
+        alert("Unable to retrieve your location. Please allow location access in your browser settings (HTTPS required on live websites).");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  function renderList() {
+    const query = document.getElementById('searchInput').value.toLowerCase().trim();
+    const listEl = document.getElementById('placeList');
+    listEl.innerHTML = '';
+
+    // Clear existing map markers
+    markers.forEach(m => map.removeLayer(m));
+    markers = [];
+
+    // Filter locations
+    let filtered = locations.filter(loc => {
+      const matchesCat = activeCategory === 'ALL' || loc.category === activeCategory;
+      const matchesText = !query ||
+        loc.name.toLowerCase().includes(query) ||
+        loc.city.toLowerCase().includes(query) ||
+        loc.pin.toLowerCase().includes(query) ||
+        loc.festivals.toLowerCase().includes(query) ||
+        loc.stamp.toLowerCase().includes(query);
+      return matchesCat && matchesText;
+    });
+
+    // Compute distances and sort if GPS is active
+    if (userLat !== null && userLng !== null) {
+      filtered = filtered.map(loc => ({
+        ...loc,
+        distance: getDistanceKm(userLat, userLng, loc.lat, loc.lng)
+      })).sort((a, b) => a.distance - b.distance);
+    }
+
+    document.getElementById('countLabel').textContent = `Showing ${filtered.length} location${filtered.length === 1 ? '' : 's'}`;
+
+    filtered.forEach(loc => {
+      const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}`;
+      const distHtml = loc.distance !== undefined ? `<div class="dist-badge">📏 ${loc.distance.toFixed(1)} km away</div>` : '';
+
+      // Create Map Marker
+      const marker = L.marker([loc.lat, loc.lng], { icon: createPinIcon(loc.category) }).addTo(map);
+      marker.bindPopup(`
+        <div class="popup-box">
+          <span class="popup-tag">PIN: ${loc.pin}</span>
+          <h3>${loc.name}</h3>
+          ${loc.distance !== undefined ? `<div class="popup-row"><strong>Distance:</strong> ${loc.distance.toFixed(1)} km from you</div>` : ''}
+          <div class="popup-row"><strong>Stamp Motif:</strong> ${loc.stamp}</div>
+          <div class="popup-row"><strong>Festivals:</strong> ${loc.festivals}</div>
+          <div class="popup-row"><strong>Best Time:</strong> ${loc.bestTime}</div>
+          <a href="${gmapsUrl}" target="_blank" rel="noopener" class="popup-dir-btn">🧭 Navigate in Google Maps</a>
+        </div>
+      `);
+      markers.push(marker);
+
+      // Create Sidebar Card
+      const card = document.createElement('div');
+      card.className = 'place-card';
+      card.innerHTML = `
+        ${distHtml}
+        <div class="place-header">
+          <div class="place-title">${loc.name}</div>
+          <span class="pin-badge">${loc.pin.split(' ')[0]}</span>
+        </div>
+        <div class="place-meta">
+          <div><strong>Stamp:</strong> ${loc.stamp}</div>
+          <div><strong>Festivals:</strong> ${loc.festivals}</div>
+          <div><strong>Visit:</strong> ${loc.bestTime}</div>
+        </div>
+      `;
+      card.onclick = () => {
+        map.setView([loc.lat, loc.lng], 13);
+        marker.openPopup();
+      };
+      listEl.appendChild(card);
+    });
+  }
+
+  // Initial render
+  renderList();
+</script>
+</body>
+</html>
